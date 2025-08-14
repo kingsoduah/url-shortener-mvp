@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener - Quick & Easy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .copy-feedback {
+            animation: fadeInOut 2s ease-in-out;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-10px); }
+            50% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+        
+        .loading {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">⚡ URL Shortener</h1>
+            <p class="text-gray-600">Transform long URLs into short, shareable links</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-lg p-8">
+            <!-- URL Input Form -->
+            <form id="shortenForm" class="mb-6">
+                <div class="mb-4">
+                    <label for="longUrl" class="block text-sm font-medium text-gray-700 mb-2">
+                        Enter your long URL:
+                    </label>
+                    <input 
+                        type="url" 
+                        id="longUrl" 
+                        name="longUrl"
+                        placeholder="https://example.com/very/long/url/path/to/content"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+                        required
+                    >
+                </div>
+                
+                <button 
+                    type="submit" 
+                    id="shortenBtn"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center"
+                >
+                    <span id="btnText">Shorten URL</span>
+                    <span id="btnLoading" class="hidden loading">Shortening...</span>
+                </button>
+            </form>
+
+            <!-- Error Message -->
+            <div id="errorMessage" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+                <div class="flex items-center">
+                    <span class="text-xl mr-2">❌</span>
+                    <span id="errorText"></span>
+                </div>
+            </div>
+
+            <!-- Result Section -->
+            <div id="resultSection" class="hidden bg-green-50 border border-green-200 rounded-lg p-6">
+                <h3 class="text-lg font-semibold text-green-800 mb-3 flex items-center">
+                    <span class="text-xl mr-2">✅</span>
+                    Your short URL is ready!
+                </h3>
+                
+                <div class="bg-white border rounded-lg p-4 mb-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600 mb-1 block">Short URL:</span>
+                        <button 
+                            id="copyBtn"
+                            class="text-blue-600 hover:text-blue-800 font-medium text-sm flex items-center transition-colors"
+                        >
+                            📋 Copy
+                        </button>
+                    </div>
+                    <a 
+                        id="shortUrlLink" 
+                        href="#" 
+                        target="_blank"
+                        class="text-blue-600 hover:text-blue-800 font-mono text-lg break-all underline"
+                    ></a>
+                </div>
+
+                <div class="text-sm text-gray-600">
+                    <p><strong>Original URL:</strong> <span id="originalUrl" class="break-all"></span></p>
+                </div>
+
+                <!-- Copy Feedback -->
+                <div id="copyFeedback" class="hidden mt-2 text-green-600 font-medium copy-feedback">
+                    ✅ Copied to clipboard!
+                </div>
+            </div>
+
+            <!-- Create Another Button -->
+            <div id="createAnother" class="hidden mt-6 text-center">
+                <button 
+                    id="newUrlBtn"
+                    class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg transition-colors"
+                >
+                    Create Another Short URL
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="max-w-2xl mx-auto mt-8 bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">📊 Quick Stats</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="text-center p-4 bg-blue-50 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600" id="totalUrls">-</div>
+                    <div class="text-sm text-gray-600">Total URLs</div>
+                </div>
+                <div class="text-center p-4 bg-green-50 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">⚡</div>
+                    <div class="text-sm text-gray-600">Fast & Reliable</div>
+                </div>
+                <div class="text-center p-4 bg-purple-50 rounded-lg">
+                    <div class="text-2xl font-bold text-purple-600">🔒</div>
+                    <div class="text-sm text-gray-600">Secure Links</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const form = document.getElementById('shortenForm');
+        const longUrlInput = document.getElementById('longUrl');
+        const shortenBtn = document.getElementById('shortenBtn');
+        const btnText = document.getElementById('btnText');
+        const btnLoading = document.getElementById('btnLoading');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const resultSection = document.getElementById('resultSection');
+        const shortUrlLink = document.getElementById('shortUrlLink');
+        const originalUrl = document.getElementById('originalUrl');
+        const copyBtn = document.getElementById('copyBtn');
+        const copyFeedback = document.getElementById('copyFeedback');
+        const createAnother = document.getElementById('createAnother');
+        const newUrlBtn = document.getElementById('newUrlBtn');
+        const totalUrls = document.getElementById('totalUrls');
+
+        // Load stats on page load
+        loadStats();
+
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const longUrl = longUrlInput.value.trim();
+            
+            if (!longUrl) {
+                showError('Please enter a URL');
+                return;
+            }
+
+            // Show loading state
+            setLoading(true);
+            hideError();
+            hideResult();
+
+            try {
+                const response = await fetch('/api/shorten', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ longUrl })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to create short URL');
+                }
+
+                // Show result
+                showResult(data.shortUrl, longUrl);
+                loadStats(); // Refresh stats
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // Copy to clipboard
+        copyBtn.addEventListener('click', async () => {
+            const shortUrl = shortUrlLink.textContent;
+            
+            try {
+                await navigator.clipboard.writeText(shortUrl);
+                showCopyFeedback();
+            } catch (error) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = shortUrl;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showCopyFeedback();
+            }
+        });
+
+        // Create another URL
+        newUrlBtn.addEventListener('click', () => {
+            resetForm();
+        });
+
+        // Utility functions
+        function setLoading(loading) {
+            if (loading) {
+                shortenBtn.disabled = true;
+                btnText.classList.add('hidden');
+                btnLoading.classList.remove('hidden');
+            } else {
+                shortenBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnLoading.classList.add('hidden');
+            }
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.remove('hidden');
+        }
+
+        function hideError() {
+            errorMessage.classList.add('hidden');
+        }
+
+        function showResult(shortUrl, longUrl) {
+            shortUrlLink.textContent = shortUrl;
+            shortUrlLink.href = shortUrl;
+            originalUrl.textContent = longUrl;
+            resultSection.classList.remove('hidden');
+            createAnother.classList.remove('hidden');
+        }
+
+        function hideResult() {
+            resultSection.classList.add('hidden');
+            createAnother.classList.add('hidden');
+        }
+
+        function showCopyFeedback() {
+            copyFeedback.classList.remove('hidden');
+            setTimeout(() => {
+                copyFeedback.classList.add('hidden');
+            }, 2000);
+        }
+
+        function resetForm() {
+            longUrlInput.value = '';
+            longUrlInput.focus();
+            hideResult();
+            hideError();
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                totalUrls.textContent = data.totalUrls || 0;
+            } catch (error) {
+                console.log('Could not load stats:', error);
+            }
+        }
+
+        // Auto-focus on URL input
+        longUrlInput.focus();
+    </script>
+</body>
+</html>
